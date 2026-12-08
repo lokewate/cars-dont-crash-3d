@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import * as Track from './track.js';
 import { getBiomeAtDistance, getBiomeIndex, getBlendedBiomeColors } from './biomes.js';
 import { getVehicleById, buildVehicleMesh } from './vehicles.js';
-import { WorldManager } from './world.js?v=2';
-import { TrafficManager } from './traffic.js?v=2';
-import { PedestrianManager } from './pedestrians.js';
-import { SoundEngine } from './audio.js';
-import { RaceManager } from './race.js?v=2';
-import { TaxiManager } from './taxi.js?v=2';
-import { HudController } from './hud.js?v=2';
+import { WorldManager } from './world.js?v=3';
+import { TrafficManager } from './traffic.js?v=3';
+import { PedestrianManager } from './pedestrians.js?v=3';
+import { SoundEngine } from './audio.js?v=3';
+import { RaceManager } from './race.js?v=3';
+import { TaxiManager } from './taxi.js?v=3';
+import { HudController } from './hud.js?v=3';
 
 const SAVE_KEY = 'cars_dont_crash_3d_save_v1';
 
@@ -82,35 +82,53 @@ const player = {
   lastBiomeIdx: 0,
 };
 
-function loadSave() {
+async function loadSave() {
+  let data = null;
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return;
-    const data = JSON.parse(raw);
-    if (typeof data.wallet === 'number') player.wallet = data.wallet;
-    if (Array.isArray(data.ownedCars) && data.ownedCars.length > 0) player.ownedCars = data.ownedCars;
-    if (typeof data.carId === 'string') player.carId = data.carId;
-    if (typeof data.z === 'number') {
-      player.z = data.z;
-      player.x = Track.getRoadCenterX(player.z);
+    const res = await fetch('/api/save');
+    if (res.ok) {
+      const disk = await res.json();
+      if (disk && typeof disk.wallet === 'number') data = disk;
     }
-    if (typeof data.fuel === 'number') player.fuel = data.fuel;
   } catch {
-    // ignore corrupt save
+    // Fallback to localStorage if server doesn't support /api/save
   }
+
+  if (!data) {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) data = JSON.parse(raw);
+    } catch {
+      // ignore corrupt save
+    }
+  }
+
+  if (!data) return;
+  if (typeof data.wallet === 'number') player.wallet = data.wallet;
+  if (Array.isArray(data.ownedCars) && data.ownedCars.length > 0) player.ownedCars = data.ownedCars;
+  if (typeof data.carId === 'string') player.carId = data.carId;
+  if (typeof data.z === 'number') {
+    player.z = data.z;
+    player.x = Track.getRoadCenterX(player.z);
+  }
+  if (typeof data.fuel === 'number') player.fuel = data.fuel;
 }
 
 function saveGame(showMsg = false) {
-  localStorage.setItem(
-    SAVE_KEY,
-    JSON.stringify({
-      wallet: player.wallet,
-      ownedCars: player.ownedCars,
-      carId: player.carId,
-      z: player.z,
-      fuel: player.fuel,
-    })
-  );
+  const payload = JSON.stringify({
+    wallet: player.wallet,
+    ownedCars: player.ownedCars,
+    carId: player.carId,
+    z: player.z,
+    fuel: player.fuel,
+  });
+  localStorage.setItem(SAVE_KEY, payload);
+  fetch('/api/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload,
+    keepalive: true,
+  }).catch(() => {});
   if (showMsg) hud.showToast('💾 Game Progress Saved!');
 }
 
@@ -148,8 +166,9 @@ const hud = new HudController({
     hud.setMuteText(sound.toggleMute());
   },
   onSave: () => saveGame(true),
-  onReset: () => {
+  onReset: async () => {
     localStorage.removeItem(SAVE_KEY);
+    await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
     location.reload();
   },
   onSelectCar: (id) => {
@@ -174,7 +193,7 @@ const hud = new HudController({
   },
 });
 
-loadSave();
+await loadSave();
 applyVehicle(player.carId);
 if (typeof traffic.resetAheadOf === 'function') {
   traffic.resetAheadOf(player.z);
