@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cars Don't Crash 3D</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Top-Left Clean Dashboard -->
+  <div id="dashboard" class="glass-panel">
+    <div id="speed-display" class="stat-speed">⚡ 0 km/h</div>
+    <div id="distance-display" class="stat-line">🏁 DISTANCE: 0 m</div>
+    <div id="fuel-display" class="stat-fuel">⛽ FUEL: 100% (2.0 km)</div>
+    <div class="fuel-bar-bg"><div id="fuel-bar-fill" class="fuel-bar-fill"></div></div>
+    <div id="wallet-display" class="stat-wallet">💰 WALLET: $100</div>
+  </div>
+
+  <!-- Top-Right Quick Controls -->
+  <div id="top-controls" class="glass-panel">
+    <button id="btn-storage" class="hud-btn btn-cyan">🚗 Storage (G)</button>
+    <button id="btn-camera" class="hud-btn btn-blue">🎥 Cam (C)</button>
+    <button id="btn-horn" class="hud-btn btn-slate">🎺 Horn (H)</button>
+    <button id="btn-mute" class="hud-btn btn-green">🔊 Sound: ON</button>
+    <button id="btn-save" class="hud-btn btn-teal">💾 Save</button>
+    <button id="btn-reset" class="hud-btn btn-red">↺ Reset</button>
+  </div>
+
+  <!-- Center-Top Toast & Biome Banner -->
+  <div id="toast-banner" class="hidden"></div>
+  <div id="biome-banner" class="glass-panel hidden">
+    <div id="biome-title"></div>
+    <div id="biome-sub"></div>
+  </div>
+
+  <!-- Tow / Taxi / Gas Alert Banners -->
+  <div id="status-banner" class="glass-panel hidden"></div>
+  <div id="gas-alert" class="glass-panel hidden"></div>
+
+  <!-- Refueling Overlay -->
+  <div id="refuel-overlay" class="glass-panel center-modal hidden">
+    <div class="modal-title green">⛽ PUMPING GAS...</div>
+    <div id="refuel-text" class="modal-sub">100%</div>
+    <div class="fuel-bar-bg large"><div id="refuel-bar-fill" class="fuel-bar-fill"></div></div>
+  </div>
+
+  <!-- Busted Overlay -->
+  <div id="busted-overlay" class="glass-panel center-modal danger hidden">
+    <div class="modal-title red">🚨 BUSTED BY POLICE!</div>
+    <div class="modal-sub">You hit a pedestrian at a crosswalk!</div>
+    <div id="busted-timer" class="busted-count">10.0s</div>
+  </div>
+
+  <!-- Race UI -->
+  <div id="race-prompt" class="glass-panel hidden">🏁 PRESS <b>[R]</b> TO RACE RIVAL! (1 km • $500 PRIZE)</div>
+  <div id="race-hud" class="glass-panel hidden">
+    <span id="race-pos">1ST</span>
+    <span id="race-dist">0 / 1000 m</span>
+    <span id="race-gap">+0 m</span>
+  </div>
+  <div id="race-countdown" class="hidden">3</div>
+  <div id="race-result" class="glass-panel center-modal hidden">
+    <div id="race-result-title" class="modal-title">🏆 VICTORY!</div>
+    <div id="race-result-details" class="modal-sub"></div>
+  </div>
+
+  <!-- Dealership Modal -->
+  <div id="dealership-modal" class="glass-panel big-modal hidden">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title gold">🏆 HIGHWAY MOTORS &amp; CAR DEALERSHIP</div>
+        <div id="dealership-wallet" class="modal-sub green">💰 AVAILABLE FUNDS: $100</div>
+      </div>
+      <button id="btn-close-dealership" class="hud-btn btn-red">✕ DRIVE OUT</button>
+    </div>
+    <div id="dealership-cards" class="cards-scroll"></div>
+  </div>
+
+  <!-- Car Storage Modal -->
+  <div id="storage-modal" class="glass-panel big-modal cyan-border hidden">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title cyan">🚗 CAR STORAGE &amp; GARAGE</div>
+        <div id="storage-count" class="modal-sub">Owned Cars: 1</div>
+      </div>
+      <button id="btn-close-storage" class="hud-btn btn-red">✕ CLOSE (G)</button>
+    </div>
+    <div id="storage-cards" class="cards-scroll"></div>
+  </div>
+
+  <!-- Reset Confirm Modal -->
+  <div id="reset-modal" class="glass-panel center-modal danger hidden">
+    <div class="modal-title red">⚠️ RESET ALL PROGRESS?</div>
+    <div class="modal-sub">This clears your wallet, owned cars, and distance.</div>
+    <div class="modal-actions">
+      <button id="btn-confirm-reset" class="hud-btn btn-red">YES, RESET</button>
+      <button id="btn-cancel-reset" class="hud-btn btn-slate">CANCEL</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js?v=2"></script>
+</body>
+</html>

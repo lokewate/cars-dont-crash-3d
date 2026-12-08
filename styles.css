@@ -1,0 +1,359 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d131a;
+  color: #ffffff;
+}
+
+#game-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.glass-panel {
+  position: fixed;
+  background: rgba(12, 16, 22, 0.86);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  z-index: 20;
+}
+
+#dashboard {
+  top: 20px;
+  left: 22px;
+  padding: 14px 20px;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stat-speed {
+  font-size: 26px;
+  font-weight: 800;
+  color: #ffd54f;
+  letter-spacing: 0.4px;
+}
+
+.stat-line {
+  font-size: 17px;
+  font-weight: 600;
+  color: #e0e6ed;
+}
+
+.stat-fuel {
+  font-size: 16px;
+  font-weight: 700;
+  color: #00e676;
+}
+
+.stat-wallet {
+  font-size: 19px;
+  font-weight: 800;
+  color: #ffd700;
+  margin-top: 2px;
+}
+
+.fuel-bar-bg {
+  width: 100%;
+  height: 11px;
+  background: rgba(30, 42, 54, 0.9);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.fuel-bar-bg.large {
+  height: 16px;
+  margin-top: 8px;
+}
+
+.fuel-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: #00e676;
+  border-radius: 6px;
+  transition: width 0.1s linear, background-color 0.2s ease;
+}
+
+#top-controls {
+  top: 20px;
+  right: 22px;
+  padding: 8px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100vw - 325px);
+  gap: 6px;
+  align-items: center;
+}
+
+.hud-btn {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.hud-btn:hover:not(:disabled) {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+
+.hud-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn-cyan { background: #0c4f6e; border-color: #00e5ff; }
+.btn-blue { background: #1e4675; }
+.btn-slate { background: #2d4356; }
+.btn-green { background: #1b5e36; }
+.btn-teal { background: #1a5850; }
+.btn-red { background: #7a2020; border-color: #ff5252; }
+.btn-gold { background: #b8840a; border-color: #ffd700; }
+
+#toast-banner {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(16, 26, 36, 0.95);
+  border: 2px solid #00e676;
+  color: #ffd54f;
+  padding: 10px 22px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 15px;
+  z-index: 40;
+}
+
+#biome-banner {
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 28px;
+  text-align: center;
+  border-color: #4caf50;
+}
+
+#biome-title {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+#biome-sub {
+  font-size: 13px;
+  color: #ffd54f;
+  margin-top: 2px;
+}
+
+#status-banner {
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  font-weight: 700;
+  font-size: 15px;
+  border-color: #ff9800;
+}
+
+#gas-alert {
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  font-weight: 800;
+  font-size: 16px;
+  border-color: #ff5252;
+  color: #ff8a80;
+}
+
+.center-modal {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 24px 32px;
+  min-width: 400px;
+  text-align: center;
+}
+
+.center-modal.danger {
+  border-color: #ff5252;
+}
+
+.modal-title {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.modal-sub {
+  font-size: 15px;
+  color: #b0bec5;
+  margin-top: 6px;
+}
+
+.busted-count {
+  font-size: 42px;
+  font-weight: 900;
+  color: #ff5252;
+  margin-top: 10px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.gold { color: #ffd700; }
+.cyan { color: #00e5ff; }
+.green { color: #00e676; }
+.red { color: #ff5252; }
+
+#race-prompt {
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 26px;
+  border-color: #ffd600;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffd600;
+}
+
+#race-hud {
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 24px;
+  display: flex;
+  gap: 24px;
+  font-size: 18px;
+  font-weight: 800;
+  border-color: #ffd600;
+}
+
+#race-countdown {
+  position: fixed;
+  top: 38%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 88px;
+  font-weight: 900;
+  color: #ffd600;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.85);
+  z-index: 45;
+}
+
+.big-modal {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(1060px, 92vw);
+  max-height: 82vh;
+  padding: 22px 26px;
+  border-color: #ffd700;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 50;
+}
+
+.big-modal.cyan-border {
+  border-color: #00e5ff;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cards-scroll {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.car-card {
+  flex: 0 0 205px;
+  background: rgba(20, 26, 34, 0.96);
+  border: 2px solid rgba(100, 120, 140, 0.45);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.car-card.active {
+  border-color: #ffd700;
+  background: rgba(34, 36, 24, 0.96);
+}
+
+.car-card.owned {
+  border-color: #00e676;
+}
+
+.car-swatch {
+  width: 110px;
+  height: 44px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.car-name {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.car-perk {
+  font-size: 12px;
+  color: #80d8ff;
+  min-height: 32px;
+}
+
+.car-stats {
+  font-size: 12px;
+  color: #b0bec5;
+  line-height: 1.5;
+}
+
+.car-price {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffd700;
+  margin-top: auto;
+}
+
+.car-price.owned-text {
+  color: #00e676;
+}
