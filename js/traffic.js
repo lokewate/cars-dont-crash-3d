@@ -3,9 +3,9 @@ import * as Track from './track.js';
 import { buildVehicleMesh } from './vehicles.js';
 
 const TRAFFIC_TYPES = [
-  { name: 'Green Cargo Truck 🚚', color: 0x2e7d32, bodyType: 'truck', speedMin: 22, speedMax: 27, radius: 2.2, isTruck: true },
-  { name: 'Yellow Taxi 🚕', color: 0xfbc02d, bodyType: 'taxi', speedMin: 28, speedMax: 34, radius: 1.6, isTruck: false },
-  { name: 'Blue Sedan 🚗', color: 0x1976d2, bodyType: 'sedan', speedMin: 30, speedMax: 38, radius: 1.6, isTruck: false },
+  { name: 'Green Cargo Truck 🚚', color: 0x2e7d32, bodyType: 'truck', speedMin: 20, speedMax: 24, raceTop: 26, radius: 2.2, isTruck: true },
+  { name: 'Yellow Taxi 🚕', color: 0xfbc02d, bodyType: 'taxi', speedMin: 24, speedMax: 28, raceTop: 36, radius: 1.6, isTruck: false },
+  { name: 'Blue Sedan 🚗', color: 0x1976d2, bodyType: 'sedan', speedMin: 25, speedMax: 30, raceTop: 40, radius: 1.6, isTruck: false },
 ];
 
 export class TrafficManager {
@@ -17,22 +17,32 @@ export class TrafficManager {
 
   _spawnInitial() {
     for (let i = 0; i < 6; i++) {
-      const t = TRAFFIC_TYPES[i % TRAFFIC_TYPES.length];
+      // Put rivals first so a racer is immediately visible ahead
+      const order = [1, 2, 0, 1, 2, 0];
+      const t = TRAFFIC_TYPES[order[i % order.length]];
       const meshData = buildVehicleMesh({ color: t.color, accent: 0x151515, bodyType: t.bodyType });
       this.scene.add(meshData.root);
 
       const spd = t.speedMin + Math.random() * (t.speedMax - t.speedMin);
       const lane = i % 2 === 0 ? -1.0 : 1.0;
-      const z = -45 - i * 75 - Math.random() * 25;
+      const z = -32 - i * 55 - Math.random() * 15;
       const isRival = !t.isTruck;
 
       let rivalBeacon = null;
       if (isRival) {
-        rivalBeacon = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.45, 0),
+        rivalBeacon = new THREE.Group();
+        const diamond = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.72, 0),
           new THREE.MeshBasicMaterial({ color: 0xff1744 })
         );
-        rivalBeacon.position.set(0, 2.55, 0);
+        const halo = new THREE.Mesh(
+          new THREE.RingGeometry(0.9, 1.25, 20),
+          new THREE.MeshBasicMaterial({ color: 0xffd600, side: THREE.DoubleSide })
+        );
+        halo.rotation.x = Math.PI / 2;
+        halo.position.y = -0.6;
+        rivalBeacon.add(diamond, halo);
+        rivalBeacon.position.set(0, 3.2, 0);
         meshData.root.add(rivalBeacon);
       }
 
@@ -47,7 +57,7 @@ export class TrafficManager {
         laneSide: lane,
         currentLaneSide: lane,
         speed: spd,
-        normalTopSpeed: t.speedMax,
+        normalTopSpeed: t.raceTop,
         currentSpeed: spd,
         raceAccel: 0,
         radius: t.radius,
@@ -129,12 +139,12 @@ export class TrafficManager {
       if (v.rivalBeacon) {
         v.rivalBeacon.visible = !isRaceActive || v.isInRace;
         v.rivalBeacon.rotation.y += dt * 3.0;
-        v.rivalBeacon.position.y = 2.5 + Math.sin(performance.now() * 0.005) * 0.2;
+        v.rivalBeacon.position.y = 3.2 + Math.sin(performance.now() * 0.005) * 0.28;
       }
 
-      // Recycle when far behind player
-      if (!isRaceActive && v.z - player.z > 140) {
-        v.z = player.z - (160 + Math.random() * 140);
+      // Recycle when behind player or way too far ahead
+      if (!isRaceActive && (v.z - player.z > 90 || player.z - v.z > 260)) {
+        v.z = player.z - (55 + Math.random() * 110);
         v.laneSide = Math.random() < 0.5 ? -1.0 : 1.0;
         v.currentLaneSide = v.laneSide;
         v.currentSpeed = v.speed;
@@ -165,7 +175,7 @@ export class TrafficManager {
 
   resetAheadOf(playerZ) {
     this.vehicles.forEach((v, i) => {
-      v.z = playerZ - 45 - i * 75 - Math.random() * 20;
+      v.z = playerZ - 32 - i * 55 - Math.random() * 15;
       v.currentSpeed = v.speed;
     });
   }
