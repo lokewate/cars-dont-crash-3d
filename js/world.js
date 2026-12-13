@@ -48,6 +48,7 @@ export class WorldManager {
   constructor(scene) {
     this.scene = scene;
     this.chunks = new Map();
+    this.chunkColliders = new Map();
     this.asphaltTex = createAsphaltTexture();
     this.roadMat = new THREE.MeshStandardMaterial({
       map: this.asphaltTex,
@@ -79,20 +80,33 @@ export class WorldManager {
       if (idx < minIdx || idx > maxIdx) {
         this.scene.remove(group);
         this.chunks.delete(idx);
+        this.chunkColliders.delete(idx);
       }
     }
 
     // Create new chunks
     for (let idx = minIdx; idx <= maxIdx; idx++) {
       if (!this.chunks.has(idx)) {
-        const chunk = this._buildChunk(idx);
+        const colliders = [];
+        const chunk = this._buildChunk(idx, colliders);
         this.chunks.set(idx, chunk);
+        this.chunkColliders.set(idx, colliders);
         this.scene.add(chunk);
       }
     }
   }
 
-  _buildChunk(chunkIdx) {
+  getNearbyColliders(playerZ) {
+    const curIdx = Math.floor(-playerZ / CHUNK_LENGTH);
+    const out = [];
+    for (let idx = curIdx - 1; idx <= curIdx + 1; idx++) {
+      const list = this.chunkColliders.get(idx);
+      if (list) out.push(...list);
+    }
+    return out;
+  }
+
+  _buildChunk(chunkIdx, colliders) {
     const group = new THREE.Group();
     const zStart = -chunkIdx * CHUNK_LENGTH; // e.g. 0
     const zEnd = zStart - CHUNK_LENGTH; // e.g. -120
@@ -155,6 +169,9 @@ export class WorldManager {
         const prop = this._createBiomeProp(biome.id, sideSeed);
         prop.position.set(px, 0, pz);
         group.add(prop);
+        if (offset < 22.0) {
+          colliders.push({ type: 'circle', x: px, z: pz, r: 1.05 * (0.85 + sideSeed * 0.65) });
+        }
       }
     }
 
@@ -174,7 +191,7 @@ export class WorldManager {
     for (let k = Math.max(1, minGas); k <= maxGas; k++) {
       const gZ = Track.getGasStationZ(k);
       if (gZ <= zStart && gZ > zEnd) {
-        group.add(this._buildGasStation(gZ));
+        group.add(this._buildGasStation(gZ, colliders));
       }
     }
 
@@ -184,7 +201,7 @@ export class WorldManager {
     for (let k = Math.max(0, minDeal); k <= maxDeal; k++) {
       const dZ = Track.getDealershipZ(k);
       if (dZ <= zStart && dZ > zEnd) {
-        group.add(this._buildDealership(dZ));
+        group.add(this._buildDealership(dZ, colliders));
       }
     }
 
@@ -194,7 +211,7 @@ export class WorldManager {
     for (let k = Math.max(0, minGar); k <= maxGar; k++) {
       const grZ = Track.getGarageZ(k);
       if (grZ <= zStart && grZ > zEnd) {
-        group.add(this._buildGarage(grZ));
+        group.add(this._buildGarage(grZ, colliders));
       }
     }
 
@@ -204,7 +221,7 @@ export class WorldManager {
     for (let k = Math.max(1, minMs); k <= maxMs; k++) {
       const mZ = -k * 500.0;
       if (mZ <= zStart && mZ > zEnd) {
-        group.add(this._buildMilestoneSign(mZ));
+        group.add(this._buildMilestoneSign(mZ, colliders));
       }
     }
 
@@ -214,7 +231,7 @@ export class WorldManager {
     for (let k = Math.max(1, minArch); k <= maxArch; k++) {
       const aZ = -k * 3000.0;
       if (aZ <= zStart && aZ > zEnd) {
-        group.add(this._buildWelcomeArch(aZ, getBiomeAtDistance(k * 3000.0)));
+        group.add(this._buildWelcomeArch(aZ, getBiomeAtDistance(k * 3000.0), colliders));
       }
     }
 
@@ -373,7 +390,7 @@ export class WorldManager {
     return g;
   }
 
-  _buildGasStation(z) {
+  _buildGasStation(z, colliders) {
     const g = new THREE.Group();
     const cx = Track.getRoadCenterX(z);
     const n = Track.getRoadNormal(z);
@@ -400,7 +417,7 @@ export class WorldManager {
     canopy.castShadow = true;
     g.add(canopy);
 
-    // Pillars & Fuel Pumps
+    // Pillars & Fuel Pumps (solid colliders)
     const pillarMat = new THREE.MeshStandardMaterial({ color: 0xeceff1, roughness: 0.4 });
     const pumpMat = new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.4 });
     for (const pz of [-4.5, 4.5]) {
@@ -408,17 +425,19 @@ export class WorldManager {
       pillar.position.set(2.5, 2.6, pz);
       pillar.castShadow = true;
       g.add(pillar);
+      colliders.push({ type: 'circle', x: cx + n.x * 19.0, z: z + n.z * 19.0 + pz, r: 0.65 });
 
       const pump = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.7, 0.7), pumpMat);
       pump.position.set(0.5, 0.85, pz);
       pump.castShadow = true;
       g.add(pump);
+      colliders.push({ type: 'circle', x: cx + n.x * 17.0, z: z + n.z * 17.0 + pz, r: 0.75 });
     }
 
     return g;
   }
 
-  _buildDealership(z) {
+  _buildDealership(z, colliders) {
     const g = new THREE.Group();
     const cx = Track.getRoadCenterX(z);
     const n = Track.getRoadNormal(z);
@@ -444,6 +463,7 @@ export class WorldManager {
     building.position.set(3.5, 3.0, 0);
     building.castShadow = true;
     g.add(building);
+    colliders.push({ type: 'box', x: cx + n.x * 21.5, z: z + n.z * 21.5, hw: 5.0, hd: 9.0 });
 
     // Gold Dealership Sign Trim
     const sign = new THREE.Mesh(
@@ -456,7 +476,7 @@ export class WorldManager {
     return g;
   }
 
-  _buildGarage(z) {
+  _buildGarage(z, colliders) {
     const g = new THREE.Group();
     const cx = Track.getRoadCenterX(z);
     const n = Track.getRoadNormal(z);
@@ -482,6 +502,7 @@ export class WorldManager {
     bldg.position.set(3.8, 2.6, 0);
     bldg.castShadow = true;
     g.add(bldg);
+    colliders.push({ type: 'box', x: cx + n.x * 21.3, z: z + n.z * 21.3, hw: 4.8, hd: 8.0 });
 
     // Open Service Bay Frame (orange safety trim)
     const bay = new THREE.Mesh(
@@ -501,11 +522,14 @@ export class WorldManager {
     return g;
   }
 
-  _buildMilestoneSign(z) {
+  _buildMilestoneSign(z, colliders) {
     const g = new THREE.Group();
     const cx = Track.getRoadCenterX(z);
     const n = Track.getRoadNormal(z);
-    g.position.set(cx + n.x * (Track.HALF_ROAD_WIDTH + 2.0), 0, z + n.z * (Track.HALF_ROAD_WIDTH + 2.0));
+    const sx = cx + n.x * (Track.HALF_ROAD_WIDTH + 2.0);
+    const sz = z + n.z * (Track.HALF_ROAD_WIDTH + 2.0);
+    g.position.set(sx, 0, sz);
+    colliders.push({ type: 'circle', x: sx, z: sz, r: 0.45 });
 
     const post = new THREE.Mesh(
       new THREE.CylinderGeometry(0.12, 0.12, 2.8, 8),
@@ -524,9 +548,10 @@ export class WorldManager {
     return g;
   }
 
-  _buildWelcomeArch(z, biome) {
+  _buildWelcomeArch(z, biome, colliders) {
     const g = new THREE.Group();
     const cx = Track.getRoadCenterX(z);
+    const n = Track.getRoadNormal(z);
     const t = Track.getRoadTangent(z);
     g.position.set(cx, 0, z);
     g.rotation.y = Math.atan2(-t.x, -t.z);
@@ -540,6 +565,7 @@ export class WorldManager {
       post.position.set(sx, 3.6, 0);
       post.castShadow = true;
       g.add(post);
+      colliders.push({ type: 'circle', x: cx + n.x * sx, z: z + n.z * sx, r: 0.65 });
     }
 
     const beam = new THREE.Mesh(new THREE.BoxGeometry(Track.ROAD_WIDTH + 3.2, 1.5, 1.0), bannerMat);

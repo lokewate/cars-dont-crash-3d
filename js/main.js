@@ -533,31 +533,99 @@ function animate(now) {
   race.update(dt, player, hud, saveGame);
   taxi.update(dt, player, hud, saveGame, race.isRaceActive());
 
-  // Traffic Collision Check
-  if (!player.isBeingTowed && !player.isBusted && player.graceTimer <= 0) {
+  // Solid World Object Collisions (trees, rocks, buildings, pillars, signs)
+  if (!player.isBeingTowed && typeof world.getNearbyColliders === 'function') {
+    const playerR = 1.25;
+    let hitSolid = false;
+    for (const c of world.getNearbyColliders(player.z)) {
+      if (c.type === 'circle') {
+        const dx = player.x - c.x;
+        const dz = player.z - c.z;
+        const dist = Math.hypot(dx, dz);
+        const minDist = playerR + c.r;
+        if (dist < minDist) {
+          const nx = dist > 0.001 ? dx / dist : 1;
+          const nz = dist > 0.001 ? dz / dist : 0;
+          player.x = c.x + nx * minDist;
+          player.z = c.z + nz * minDist;
+          hitSolid = true;
+        }
+      } else if (c.type === 'box') {
+        const nearX = Math.max(c.x - c.hw, Math.min(player.x, c.x + c.hw));
+        const nearZ = Math.max(c.z - c.hd, Math.min(player.z, c.z + c.hd));
+        const dx = player.x - nearX;
+        const dz = player.z - nearZ;
+        const dist = Math.hypot(dx, dz);
+        if (dist < playerR) {
+          if (dist > 0.001) {
+            player.x = nearX + (dx / dist) * playerR;
+            player.z = nearZ + (dz / dist) * playerR;
+          } else {
+            player.x = c.x - c.hw - playerR;
+          }
+          hitSolid = true;
+        }
+      }
+    }
+    if (hitSolid) {
+      if (Math.abs(player.speed) > 14 && !race.isRaceActive() && player.graceTimer <= 0) {
+        sound.playCrash();
+        player.speed = 0;
+        player.isBeingTowed = true;
+        player.towReason = 'repair';
+        player.towPhase = 'approaching';
+        player.towTruckZ = player.z + 36;
+        const kNextGar = Math.max(0, Math.ceil((Track.GARAGE_FIRST_Z - player.z) / Track.GARAGE_INTERVAL));
+        player.towTargetZ = Track.getGarageZ(kNextGar);
+        if (player.towTruckMesh) scene.remove(player.towTruckMesh.root);
+        player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'truck' });
+        scene.add(player.towTruckMesh.root);
+        hud.showToast('💥 CRASHED! Tow Truck taking you to the Repair Garage...');
+      } else if (Math.abs(player.speed) > 2) {
+        sound.playCrash();
+        player.speed *= -0.25;
+      } else {
+        player.speed = 0;
+      }
+    }
+  }
+
+  // Solid Traffic Collision Resolution (can never pass through traffic or race rivals)
+  if (!player.isBeingTowed) {
     for (const v of traffic.vehicles) {
       const vx = v.meshData.root.position.x;
       const vz = v.meshData.root.position.z;
+      const halfW = v.isTruck ? 2.15 : 1.95;
+      const halfL = v.isTruck ? 5.2 : 4.25;
       const dx = player.x - vx;
       const dz = player.z - vz;
-      if (Math.abs(dx) < 2.1 && Math.abs(dz) < 4.3) {
-        sound.playCrash();
-        taxi.hadBump = true;
-        if (Math.abs(player.speed) > 10 && !race.isRaceActive()) {
-          player.speed = 0;
-          player.isBeingTowed = true;
-          player.towReason = 'repair';
-          player.towPhase = 'approaching';
-          player.towTruckZ = player.z + 36;
-          const kNextGar = Math.max(0, Math.ceil((Track.GARAGE_FIRST_Z - player.z) / Track.GARAGE_INTERVAL));
-          player.towTargetZ = Track.getGarageZ(kNextGar);
-          if (player.towTruckMesh) scene.remove(player.towTruckMesh.root);
-          player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'truck' });
-          scene.add(player.towTruckMesh.root);
-          hud.showToast('💥 CRASHED! Tow Truck taking you to the Repair Garage...');
+      if (Math.abs(dx) < halfW && Math.abs(dz) < halfL) {
+        const penX = halfW - Math.abs(dx);
+        const penZ = halfL - Math.abs(dz);
+        if (penX < penZ) {
+          player.x += (dx >= 0 ? 1 : -1) * penX;
         } else {
-          player.speed *= 0.45;
-          player.z += Math.sign(dz || 1) * 1.5;
+          player.z += (dz >= 0 ? 1 : -1) * penZ;
+        }
+
+        if (!player.isBusted && player.graceTimer <= 0) {
+          sound.playCrash();
+          taxi.hadBump = true;
+          if (Math.abs(player.speed) > 10 && !race.isRaceActive()) {
+            player.speed = 0;
+            player.isBeingTowed = true;
+            player.towReason = 'repair';
+            player.towPhase = 'approaching';
+            player.towTruckZ = player.z + 36;
+            const kNextGar = Math.max(0, Math.ceil((Track.GARAGE_FIRST_Z - player.z) / Track.GARAGE_INTERVAL));
+            player.towTargetZ = Track.getGarageZ(kNextGar);
+            if (player.towTruckMesh) scene.remove(player.towTruckMesh.root);
+            player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'truck' });
+            scene.add(player.towTruckMesh.root);
+            hud.showToast('💥 CRASHED! Tow Truck taking you to the Repair Garage...');
+          } else {
+            player.speed = Math.min(player.speed * 0.45, v.currentSpeed * 0.9);
+          }
         }
         break;
       }
