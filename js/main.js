@@ -71,7 +71,9 @@ const player = {
   hasRefueledAtStation: false,
   isOutOfGas: false,
   isBeingTowed: false,
+  towReason: '',
   towPhase: '',
+  repairTimer: 0,
   towTruckMesh: null,
   towTruckZ: 0,
   towTargetZ: 0,
@@ -219,6 +221,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyT' && player.isOutOfGas && !player.isBeingTowed && player.wallet >= 50) {
     player.wallet -= 50;
     player.isBeingTowed = true;
+    player.towReason = 'gas';
     player.towPhase = 'approaching';
     player.towTruckZ = player.z + 40;
     const kNextGas = Math.max(1, Math.ceil((Track.START_LINE_Z - player.z) / Track.GAS_STATION_INTERVAL));
@@ -277,14 +280,33 @@ function animate(now) {
       if (player.z <= player.towTargetZ) {
         player.z = player.towTargetZ;
         player.x = Track.getRoadCenterX(player.z) + 12.0;
-        player.isBeingTowed = false;
-        player.isOutOfGas = false;
-        player.fuel = player.maxFuel;
         if (player.towTruckMesh) {
           scene.remove(player.towTruckMesh.root);
           player.towTruckMesh = null;
         }
-        hud.showToast('⛽ Towed to Gas Station & refueled to 100%!');
+        if (player.towReason === 'repair') {
+          player.towPhase = 'repairing';
+          player.repairTimer = 2.4;
+          sound.playBeep(620, 0.16);
+        } else {
+          player.isBeingTowed = false;
+          player.isOutOfGas = false;
+          player.towReason = '';
+          player.fuel = player.maxFuel;
+          hud.showToast('⛽ Towed to Gas Station & refueled to 100%!');
+          saveGame(false);
+        }
+      }
+    } else if (player.towPhase === 'repairing') {
+      player.repairTimer -= dt;
+      if (player.repairTimer <= 0) {
+        player.isBeingTowed = false;
+        player.towReason = '';
+        player.towPhase = '';
+        player.x = Track.getRoadCenterX(player.z);
+        player.graceTimer = 3.5;
+        sound.playBeep(1046, 0.22);
+        hud.showToast('🔧 Vehicle fixed at the Repair Garage! Drive safely!');
         saveGame(false);
       }
     }
@@ -467,16 +489,33 @@ function animate(now) {
   taxi.update(dt, player, hud, saveGame, race.isRaceActive());
 
   // Traffic Collision Check
-  for (const v of traffic.vehicles) {
-    const vx = v.meshData.root.position.x;
-    const vz = v.meshData.root.position.z;
-    const dx = player.x - vx;
-    const dz = player.z - vz;
-    if (Math.abs(dx) < 2.1 && Math.abs(dz) < 4.3) {
-      sound.playCrash();
-      taxi.hadBump = true;
-      player.speed *= 0.45;
-      player.z += Math.sign(dz || 1) * 1.5;
+  if (!player.isBeingTowed && !player.isBusted && player.graceTimer <= 0) {
+    for (const v of traffic.vehicles) {
+      const vx = v.meshData.root.position.x;
+      const vz = v.meshData.root.position.z;
+      const dx = player.x - vx;
+      const dz = player.z - vz;
+      if (Math.abs(dx) < 2.1 && Math.abs(dz) < 4.3) {
+        sound.playCrash();
+        taxi.hadBump = true;
+        if (Math.abs(player.speed) > 10 && !race.isRaceActive()) {
+          player.speed = 0;
+          player.isBeingTowed = true;
+          player.towReason = 'repair';
+          player.towPhase = 'approaching';
+          player.towTruckZ = player.z + 36;
+          const kNextGar = Math.max(0, Math.ceil((Track.GARAGE_FIRST_Z - player.z) / Track.GARAGE_INTERVAL));
+          player.towTargetZ = Track.getGarageZ(kNextGar);
+          if (player.towTruckMesh) scene.remove(player.towTruckMesh.root);
+          player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'truck' });
+          scene.add(player.towTruckMesh.root);
+          hud.showToast('💥 CRASHED! Tow Truck taking you to the Repair Garage...');
+        } else {
+          player.speed *= 0.45;
+          player.z += Math.sign(dz || 1) * 1.5;
+        }
+        break;
+      }
     }
   }
 
@@ -557,6 +596,9 @@ function animate(now) {
     isRefueling: player.isRefueling,
     isOutOfGas: player.isOutOfGas,
     isBeingTowed: player.isBeingTowed,
+    towReason: player.towReason,
+    towPhase: player.towPhase,
+    repairTimer: player.repairTimer,
   });
 
   renderer.render(scene, camera);

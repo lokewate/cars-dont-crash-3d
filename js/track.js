@@ -7,6 +7,8 @@ export const MAX_TRACK_OFFSET = 9.0; // Asphalt + shoulder curb
 export const METERS_PER_UNIT = 1.0; // 1 Three.js unit = 1 meter
 export const START_LINE_Z = 0.0;
 export const GAS_STATION_INTERVAL = 1800.0; // Every 1.8 km
+export const GARAGE_FIRST_Z = -450.0;
+export const GARAGE_INTERVAL = 1800.0; // Repair garage every 1.8 km
 export const DEALERSHIP_FIRST_Z = -900.0;
 export const DEALERSHIP_INTERVAL = 2200.0;
 export const CROSSWALK_START_Z = -180.0;
@@ -53,6 +55,10 @@ export function getDistanceToCenter(x, z) {
 
 export function getGasStationZ(index) {
   return START_LINE_Z - index * GAS_STATION_INTERVAL;
+}
+
+export function getGarageZ(index) {
+  return GARAGE_FIRST_Z - index * GARAGE_INTERVAL;
 }
 
 export function getDealershipZ(index) {

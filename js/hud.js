@@ -92,7 +92,12 @@ export class HudController {
       this.el.refuelOverlay.classList.add('hidden');
     }
 
-    if (state.isOutOfGas) {
+    if (state.isBeingTowed && state.towReason === 'repair') {
+      this.el.gasAlert.classList.remove('hidden');
+      this.el.gasAlert.textContent = state.towPhase === 'repairing'
+        ? `🔧 REPAIRING VEHICLE AT GARAGE... (${state.repairTimer.toFixed(1)}s)`
+        : '🚚 CRASHED! TOW TRUCK TAKING YOU TO GARAGE...';
+    } else if (state.isOutOfGas) {
       this.el.gasAlert.classList.remove('hidden');
       this.el.gasAlert.textContent = state.isBeingTowed
         ? '🚚 TOW TRUCK ON THE WAY TO GAS STATION...'

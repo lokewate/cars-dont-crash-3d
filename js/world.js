@@ -188,6 +188,16 @@ export class WorldManager {
       }
     }
 
+    // 5b. Repair Garages in this chunk
+    const minGar = Math.ceil((Track.GARAGE_FIRST_Z - zStart) / Track.GARAGE_INTERVAL);
+    const maxGar = Math.floor((Track.GARAGE_FIRST_Z - zEnd) / Track.GARAGE_INTERVAL);
+    for (let k = Math.max(0, minGar); k <= maxGar; k++) {
+      const grZ = Track.getGarageZ(k);
+      if (grZ <= zStart && grZ > zEnd) {
+        group.add(this._buildGarage(grZ));
+      }
+    }
+
     // 6. Blue Milestone Signs (every 500 m)
     const minMs = Math.ceil(-zStart / 500.0);
     const maxMs = Math.floor(-zEnd / 500.0);
@@ -233,6 +243,8 @@ export class WorldManager {
   _isNearLandmark(z) {
     const kGas = Math.round((Track.START_LINE_Z - z) / Track.GAS_STATION_INTERVAL);
     if (kGas >= 1 && Math.abs(z - Track.getGasStationZ(kGas)) < 34) return true;
+    const kGar = Math.round((Track.GARAGE_FIRST_Z - z) / Track.GARAGE_INTERVAL);
+    if (kGar >= 0 && Math.abs(z - Track.getGarageZ(kGar)) < 36) return true;
     const kDeal = Math.round((Track.DEALERSHIP_FIRST_Z - z) / Track.DEALERSHIP_INTERVAL);
     if (kDeal >= 0 && Math.abs(z - Track.getDealershipZ(kDeal)) < 38) return true;
     return false;
@@ -440,6 +452,51 @@ export class WorldManager {
     );
     sign.position.set(3.5, 6.2, 0);
     g.add(sign);
+
+    return g;
+  }
+
+  _buildGarage(z) {
+    const g = new THREE.Group();
+    const cx = Track.getRoadCenterX(z);
+    const n = Track.getRoadNormal(z);
+    const yaw = -Math.atan2(n.z, n.x);
+
+    g.position.set(cx + n.x * 17.5, 0, z + n.z * 17.5);
+    g.rotation.y = yaw;
+
+    // Concrete service apron
+    const apron = new THREE.Mesh(
+      new THREE.BoxGeometry(16, 0.08, 32),
+      new THREE.MeshStandardMaterial({ color: 0x455a64, roughness: 0.9 })
+    );
+    apron.position.y = 0.02;
+    apron.receiveShadow = true;
+    g.add(apron);
+
+    // Garage Building
+    const bldg = new THREE.Mesh(
+      new THREE.BoxGeometry(9.5, 5.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.65 })
+    );
+    bldg.position.set(3.8, 2.6, 0);
+    bldg.castShadow = true;
+    g.add(bldg);
+
+    // Open Service Bay Frame (orange safety trim)
+    const bay = new THREE.Mesh(
+      new THREE.BoxGeometry(0.4, 3.6, 8.0),
+      new THREE.MeshStandardMaterial({ color: 0x101418, roughness: 0.9 })
+    );
+    bay.position.set(-0.9, 1.8, 0);
+    g.add(bay);
+
+    const roofSign = new THREE.Mesh(
+      new THREE.BoxGeometry(9.9, 0.75, 16.4),
+      new THREE.MeshStandardMaterial({ color: 0xff6d00, roughness: 0.35 })
+    );
+    roofSign.position.set(3.8, 5.4, 0);
+    g.add(roofSign);
 
     return g;
   }
