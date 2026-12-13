@@ -384,7 +384,8 @@ export function buildVehicleMesh(spec) {
   const isSuv = spec.bodyType === 'suv' || spec.bodyType === 'box_suv';
   const isF1 = spec.bodyType === 'f1';
   const isLow = ['hypercar', 'wedge', 'gt3'].includes(spec.bodyType);
-  const isTruck = spec.bodyType === 'truck';
+  const isTruck = spec.bodyType === 'truck' || spec.bodyType === 'tow_truck';
+  const isTow = spec.bodyType === 'tow_truck';
 
   const length = isTruck ? 7.2 : isF1 ? 5.2 : 4.65;
   const width = isTruck ? 2.35 : isF1 ? 2.02 : isSuv ? 2.06 : 1.96;
@@ -452,6 +453,96 @@ export function buildVehicleMesh(spec) {
     halo.rotation.z = Math.PI;
     halo.position.set(0, 0.9, -0.05);
     bodyGroup.add(halo);
+  } else if (isTow) {
+    // Realistic Wrecker / Flatbed Tow Truck
+    // 1. Sculpted Truck Cab with sloped hood & windshield
+    const cabGeo = createExtrudedProfile(
+      [[-3.4, 0.44], [-3.4, 2.05], [-1.75, 2.08], [-1.25, 1.38], [-0.45, 1.24], [-0.35, 0.50], [-3.4, 0.44]],
+      width,
+      0.07
+    );
+    // Use clean multi-part cab + hood so front faces -Z
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(width, 1.45, 1.85), paintMat);
+    cab.position.set(0, 1.24, -1.75);
+    cab.castShadow = true;
+    bodyGroup.add(cab);
+
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, 0.88, 1.15), paintMat);
+    hood.position.set(0, 0.92, -3.12);
+    hood.castShadow = true;
+    bodyGroup.add(hood);
+
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(width * 0.86, 0.68, 0.1), glassMat);
+    windshield.position.set(0, 1.56, -2.68);
+    windshield.rotation.x = 0.18;
+    bodyGroup.add(windshield);
+
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(width * 0.68, 0.56, 0.1), chromeMat);
+    grille.position.set(0, 0.88, -3.68);
+    bodyGroup.add(grille);
+
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(width * 1.04, 0.26, 0.24), chromeMat);
+    bumper.position.set(0, 0.46, -3.65);
+    bodyGroup.add(bumper);
+
+    // Side mirrors
+    for (const sx of [-width * 0.54, width * 0.54]) {
+      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.14), chromeMat);
+      mir.position.set(sx, 1.48, -2.55);
+      bodyGroup.add(mir);
+    }
+
+    // Amber Roof Beacon Lightbar
+    const barBase = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.32), carbonMat);
+    barBase.position.set(0, 2.0, -1.75);
+    bodyGroup.add(barBase);
+    sirenRed = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.28), new THREE.MeshBasicMaterial({ color: 0xffab00 }));
+    sirenRed.position.set(-0.38, 2.1, -1.75);
+    sirenBlue = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.28), new THREE.MeshBasicMaterial({ color: 0xff6d00 }));
+    sirenBlue.position.set(0.38, 2.1, -1.75);
+    bodyGroup.add(sirenRed, sirenBlue);
+
+    // 2. Heavy-Duty Steel Flatbed Deck & Safety Rails
+    const chassisRail = new THREE.Mesh(new THREE.BoxGeometry(width * 0.72, 0.28, 6.8), carbonMat);
+    chassisRail.position.set(0, 0.52, 0.2);
+    bodyGroup.add(chassisRail);
+
+    const deck = new THREE.Mesh(
+      new THREE.BoxGeometry(width + 0.08, 0.18, 4.3),
+      new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.55, roughness: 0.55 })
+    );
+    deck.position.set(0, 0.78, 1.35);
+    deck.castShadow = true;
+    deck.receiveShadow = true;
+    bodyGroup.add(deck);
+
+    const railMat = new THREE.MeshStandardMaterial({ color: 0xffd600, roughness: 0.4 });
+    for (const sx of [-width * 0.52, width * 0.52]) {
+      const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 4.3), railMat);
+      sideRail.position.set(sx, 0.94, 1.35);
+      bodyGroup.add(sideRail);
+    }
+
+    // 3. Angled Wrecker Boom, Winch & Rear Tow Stinger
+    const headacheRack = new THREE.Mesh(new THREE.BoxGeometry(width * 0.94, 1.15, 0.14), carbonMat);
+    headacheRack.position.set(0, 1.42, -0.72);
+    headacheRack.castShadow = true;
+    bodyGroup.add(headacheRack);
+
+    const boomArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 2.4), railMat);
+    boomArm.position.set(0, 1.65, 2.15);
+    boomArm.rotation.x = 0.42;
+    boomArm.castShadow = true;
+    bodyGroup.add(boomArm);
+
+    const winch = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.65, 12), chromeMat);
+    winch.rotation.z = Math.PI / 2;
+    winch.position.set(0, 1.05, -0.45);
+    bodyGroup.add(winch);
+
+    const stinger = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.9), carbonMat);
+    stinger.position.set(0, 0.42, 3.65);
+    bodyGroup.add(stinger);
   } else if (isTruck) {
     const cab = new THREE.Mesh(new THREE.BoxGeometry(width, 1.65, 2.1), paintMat);
     cab.position.set(0, 1.18, -2.35);

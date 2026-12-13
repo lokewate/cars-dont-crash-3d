@@ -273,7 +273,7 @@ window.addEventListener('keydown', (e) => {
     player.towTruckZ = player.z + 40;
     const kNextGas = Math.max(1, Math.ceil((Track.START_LINE_Z - player.z) / Track.GAS_STATION_INTERVAL));
     player.towTargetZ = Track.getGasStationZ(kNextGas);
-    player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'truck' });
+    player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'tow_truck' });
     scene.add(player.towTruckMesh.root);
     hud.showToast('🚚 Tow Truck dispatched (-$50)...');
   }
@@ -362,6 +362,14 @@ function animate(now) {
       const tT = Track.getRoadTangent(player.towTruckZ);
       player.towTruckMesh.root.position.set(cxT, 0, player.towTruckZ);
       player.towTruckMesh.root.rotation.y = Math.atan2(-tT.x, -tT.z);
+      for (const w of player.towTruckMesh.wheels) {
+        w.spinMesh.rotation.x -= 32 * dt * 2.0;
+      }
+      if (player.towTruckMesh.sirenRed && player.towTruckMesh.sirenBlue) {
+        const flash = (totalTime % 0.3) < 0.15;
+        player.towTruckMesh.sirenRed.material.color.setHex(flash ? 0xffd600 : 0x4a2800);
+        player.towTruckMesh.sirenBlue.material.color.setHex(flash ? 0x4a2800 : 0xff6d00);
+      }
     }
   }
 
@@ -582,7 +590,7 @@ function animate(now) {
         const kNextGar = Math.max(0, Math.ceil((Track.GARAGE_FIRST_Z - player.z) / Track.GARAGE_INTERVAL));
         player.towTargetZ = Track.getGarageZ(kNextGar);
         if (player.towTruckMesh) scene.remove(player.towTruckMesh.root);
-        player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'truck' });
+        player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'tow_truck' });
         scene.add(player.towTruckMesh.root);
         hud.showToast('💥 CRASHED! Tow Truck taking you to the Repair Garage...');
       } else if (Math.abs(player.speed) > 2) {
@@ -624,7 +632,7 @@ function animate(now) {
             const kNextGar = Math.max(0, Math.ceil((Track.GARAGE_FIRST_Z - player.z) / Track.GARAGE_INTERVAL));
             player.towTargetZ = Track.getGarageZ(kNextGar);
             if (player.towTruckMesh) scene.remove(player.towTruckMesh.root);
-            player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'truck' });
+            player.towTruckMesh = buildVehicleMesh({ color: 0xff8f00, accent: 0x263238, bodyType: 'tow_truck' });
             scene.add(player.towTruckMesh.root);
             hud.showToast('💥 CRASHED! Tow Truck taking you to the Repair Garage...');
           } else {
