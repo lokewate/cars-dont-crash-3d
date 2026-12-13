@@ -66,7 +66,7 @@ export class TrafficManager {
     }
   }
 
-  update(dt, player, pedestrians, isRaceActive) {
+  update(dt, player, pedestrians, isRaceActive, trafficLights = null) {
     for (const v of this.vehicles) {
       if (v.laneChangeCooldown > 0) v.laneChangeCooldown -= dt;
 
@@ -87,6 +87,11 @@ export class TrafficManager {
             break;
           }
         }
+      }
+
+      // 1b. Obey red/yellow traffic lights (unless racing)
+      if (!v.isInRace && trafficLights && trafficLights.shouldTrafficStop(v.z, isRaceActive)) {
+        desiredSpeed = 0;
       }
 
       // 2. Check traffic ahead in same lane

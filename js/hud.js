@@ -14,6 +14,7 @@ export class HudController {
       biomeTitle: document.getElementById('biome-title'),
       biomeSub: document.getElementById('biome-sub'),
       statusBanner: document.getElementById('status-banner'),
+      signalPill: document.getElementById('signal-pill'),
       gasAlert: document.getElementById('gas-alert'),
       refuelOverlay: document.getElementById('refuel-overlay'),
       refuelText: document.getElementById('refuel-text'),
@@ -200,6 +201,28 @@ export class HudController {
     } else {
       this.el.statusBanner.classList.add('hidden');
     }
+  }
+
+  setTrafficLightSignal(info) {
+    if (!info) {
+      this.el.signalPill.classList.add('hidden');
+      return;
+    }
+    const dist = Math.max(0, Math.round(info.dist));
+    if (info.phase === 'red') {
+      this.el.signalPill.textContent = `🔴 RED LIGHT — STOP (${dist} m)`;
+      this.el.signalPill.style.borderColor = '#ff1744';
+      this.el.signalPill.style.color = '#ff8a80';
+    } else if (info.phase === 'yellow') {
+      this.el.signalPill.textContent = `🟡 YELLOW LIGHT — CAUTION (${dist} m)`;
+      this.el.signalPill.style.borderColor = '#ffd600';
+      this.el.signalPill.style.color = '#ffe57f';
+    } else {
+      this.el.signalPill.textContent = `🟢 GREEN LIGHT — GO! (${dist} m)`;
+      this.el.signalPill.style.borderColor = '#00e676';
+      this.el.signalPill.style.color = '#b9f6ca';
+    }
+    this.el.signalPill.classList.remove('hidden');
   }
 
   setRacePrompt(rivalName) {

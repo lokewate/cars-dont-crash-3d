@@ -177,6 +177,15 @@ html, body {
   border-color: #ff9800;
 }
 
+#signal-pill {
+  top: 126px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 20px;
+  font-weight: 800;
+  font-size: 16px;
+}
+
 #gas-alert {
   bottom: 92px;
   left: 50%;

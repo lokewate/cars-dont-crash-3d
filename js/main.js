@@ -8,6 +8,7 @@ import { PedestrianManager } from './pedestrians.js?v=3';
 import { SoundEngine } from './audio.js?v=3';
 import { RaceManager } from './race.js?v=3';
 import { TaxiManager } from './taxi.js?v=3';
+import { TrafficLightManager } from './traffic_lights.js?v=1';
 import { HudController } from './hud.js?v=3';
 
 const SAVE_KEY_PREFIX = 'cars_dont_crash_3d_save_';
@@ -51,6 +52,7 @@ const traffic = new TrafficManager(scene);
 const peds = new PedestrianManager(scene);
 const race = new RaceManager(scene, traffic, sound);
 const taxi = new TaxiManager(scene, sound);
+const trafficLights = new TrafficLightManager(scene);
 
 const CAM_MODES = ['Chase', 'Hood', 'Top'];
 let camModeIdx = 0;
@@ -527,8 +529,10 @@ function animate(now) {
     }
   }
 
-  // 7. Traffic, Pedestrians, Race, Taxi, World & Biome Colors
-  traffic.update(dt, player, peds.pedestrians, race.isRaceActive());
+  // 7. Traffic, Traffic Lights, Pedestrians, Race, Taxi, World & Biome Colors
+  const closestLight = trafficLights.update(dt, player, hud, sound, race.isRaceActive());
+  hud.setTrafficLightSignal(race.isRaceActive() ? null : closestLight);
+  traffic.update(dt, player, peds.pedestrians, race.isRaceActive(), trafficLights);
   peds.update(dt, player.z, race.isRaceActive());
   race.update(dt, player, hud, saveGame);
   taxi.update(dt, player, hud, saveGame, race.isRaceActive());
