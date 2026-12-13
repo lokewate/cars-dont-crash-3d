@@ -150,9 +150,9 @@ export class TaxiManager {
       }
     }
 
-    // Pickup / Dropoff logic (paused during active race)
-    if (!isRaceActive && !player.isBusted && !player.isBeingTowed) {
-      if (!this.hasPassenger) {
+    // Pickup / Dropoff logic (paused during active race; drop-off still works while being towed!)
+    if (!isRaceActive) {
+      if (!this.hasPassenger && !player.isBusted && !player.isBeingTowed) {
         for (let i = this.pickups.length - 1; i >= 0; i--) {
           const p = this.pickups[i];
           const d = Math.hypot(player.x - p.x, player.z - p.pz);
@@ -161,9 +161,9 @@ export class TaxiManager {
             break;
           }
         }
-      } else {
+      } else if (this.hasPassenger) {
         const dz = Math.abs(player.z - this.destinationZ);
-        if (dz <= 26.0 && Math.abs(player.speed) < 24.0) {
+        if ((dz <= 28.0 && (Math.abs(player.speed) < 24.0 || player.isBeingTowed)) || (player.isBeingTowed && player.z <= this.destinationZ)) {
           this._completeDropoff(player, hud, saveFn);
         }
       }
