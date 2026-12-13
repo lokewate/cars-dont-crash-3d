@@ -10,7 +10,9 @@ import { RaceManager } from './race.js?v=3';
 import { TaxiManager } from './taxi.js?v=3';
 import { HudController } from './hud.js?v=3';
 
-const SAVE_KEY = 'cars_dont_crash_3d_save_v1';
+const SAVE_KEY_PREFIX = 'cars_dont_crash_3d_save_';
+let currentAccount = 'Nevantha';
+let knownAccounts = ['Nevantha'];
 
 // Three.js Setup
 const canvas = document.getElementById('game-canvas');
@@ -84,10 +86,26 @@ const player = {
   lastBiomeIdx: 0,
 };
 
+function getLocalSaveKey(name) {
+  return SAVE_KEY_PREFIX + name.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
+}
+
 async function loadSave() {
+  try {
+    const accRes = await fetch('/api/accounts');
+    if (accRes.ok) {
+      const accData = await accRes.json();
+      if (accData.active) currentAccount = accData.active;
+      if (Array.isArray(accData.accounts) && accData.accounts.length > 0) knownAccounts = accData.accounts;
+    }
+  } catch {
+    // fallback to localStorage account
+  }
+  hud.setAccountName(currentAccount);
+
   let data = null;
   try {
-    const res = await fetch('/api/save');
+    const res = await fetch(`/api/save?account=${encodeURIComponent(currentAccount)}`);
     if (res.ok) {
       const disk = await res.json();
       if (disk && typeof disk.wallet === 'number') data = disk;
@@ -98,7 +116,7 @@ async function loadSave() {
 
   if (!data) {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const raw = localStorage.getItem(getLocalSaveKey(currentAccount));
       if (raw) data = JSON.parse(raw);
     } catch {
       // ignore corrupt save
@@ -124,14 +142,14 @@ function saveGame(showMsg = false) {
     z: player.z,
     fuel: player.fuel,
   });
-  localStorage.setItem(SAVE_KEY, payload);
-  fetch('/api/save', {
+  localStorage.setItem(getLocalSaveKey(currentAccount), payload);
+  fetch(`/api/save?account=${encodeURIComponent(currentAccount)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: payload,
     keepalive: true,
   }).catch(() => {});
-  if (showMsg) hud.showToast('💾 Game Progress Saved!');
+  if (showMsg) hud.showToast(`💾 Saved (${currentAccount})!`);
 }
 
 function applyVehicle(carId) {
@@ -148,6 +166,28 @@ function applyVehicle(carId) {
 }
 
 const hud = new HudController({
+  onOpenAccounts: async () => {
+    try {
+      const res = await fetch('/api/accounts');
+      if (res.ok) {
+        const d = await res.json();
+        if (d.active) currentAccount = d.active;
+        if (Array.isArray(d.accounts)) knownAccounts = d.accounts;
+      }
+    } catch {}
+    hud.openAccounts(currentAccount, knownAccounts);
+  },
+  onSwitchAccount: async (targetName) => {
+    saveGame(false);
+    try {
+      await fetch('/api/accounts/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account: targetName }),
+      });
+    } catch {}
+    location.reload();
+  },
   onToggleStorage: () => {
     sound.resume();
     if (hud.isStorageOpen) {
@@ -169,8 +209,12 @@ const hud = new HudController({
   },
   onSave: () => saveGame(true),
   onReset: async () => {
-    localStorage.removeItem(SAVE_KEY);
-    await fetch('/api/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
+    localStorage.removeItem(getLocalSaveKey(currentAccount));
+    await fetch(`/api/save?account=${encodeURIComponent(currentAccount)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ wallet: 100, ownedCars: ['starter_red'], carId: 'starter_red', z: 0, fuel: 2000 }),
+    }).catch(() => {});
     location.reload();
   },
   onSelectCar: (id) => {
@@ -204,6 +248,7 @@ if (typeof traffic.resetAheadOf === 'function') {
 // Keyboard Input
 const keys = new Set();
 window.addEventListener('keydown', (e) => {
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   sound.resume();
   keys.add(e.code);
   if (e.code === 'KeyH') sound.playHorn();

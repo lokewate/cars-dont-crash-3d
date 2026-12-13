@@ -27,6 +27,7 @@
 
   <!-- Top-Right Quick Controls -->
   <div id="top-controls" class="glass-panel">
+    <button id="btn-account" class="hud-btn btn-gold">👤 Nevantha</button>
     <button id="btn-storage" class="hud-btn btn-cyan">🚗 Storage (G)</button>
     <button id="btn-camera" class="hud-btn btn-blue">🎥 Cam (C)</button>
     <button id="btn-horn" class="hud-btn btn-slate">🎺 Horn (H)</button>
@@ -95,6 +96,22 @@
       <button id="btn-close-storage" class="hud-btn btn-red">✕ CLOSE (G)</button>
     </div>
     <div id="storage-cards" class="cards-scroll"></div>
+  </div>
+
+  <!-- Accounts & Profiles Modal -->
+  <div id="account-modal" class="glass-panel center-modal hidden">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title gold">👤 PLAYER ACCOUNTS</div>
+        <div id="account-active-label" class="modal-sub">Playing as: Nevantha</div>
+      </div>
+      <button id="btn-close-account" class="hud-btn btn-red">✕ CLOSE</button>
+    </div>
+    <div id="account-list" class="account-list"></div>
+    <div class="account-create-row">
+      <input id="account-name-input" type="text" maxlength="24" placeholder="Enter new player name..." />
+      <button id="btn-create-account" class="hud-btn btn-green">+ New Account</button>
+    </div>
   </div>
 
   <!-- Reset Confirm Modal -->

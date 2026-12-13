@@ -38,6 +38,11 @@ export class HudController {
       resetModal: document.getElementById('reset-modal'),
       btnMute: document.getElementById('btn-mute'),
       btnCam: document.getElementById('btn-camera'),
+      btnAccount: document.getElementById('btn-account'),
+      accountModal: document.getElementById('account-modal'),
+      accountActiveLabel: document.getElementById('account-active-label'),
+      accountList: document.getElementById('account-list'),
+      accountInput: document.getElementById('account-name-input'),
     };
 
     this.toastTimer = 0;
@@ -46,6 +51,15 @@ export class HudController {
     this.isDealershipOpen = false;
     this.isStorageOpen = false;
 
+    document.getElementById('btn-account').onclick = () => this.cb.onOpenAccounts();
+    document.getElementById('btn-close-account').onclick = () => this.closeAccounts();
+    document.getElementById('btn-create-account').onclick = () => {
+      const name = this.el.accountInput.value.trim();
+      if (name) {
+        this.el.accountInput.value = '';
+        this.cb.onSwitchAccount(name);
+      }
+    };
     document.getElementById('btn-storage').onclick = () => this.cb.onToggleStorage();
     document.getElementById('btn-camera').onclick = () => this.cb.onToggleCamera();
     document.getElementById('btn-horn').onclick = () => this.cb.onHorn();
@@ -140,6 +154,42 @@ export class HudController {
 
   setCamText(modeName) {
     this.el.btnCam.textContent = `🎥 ${modeName} (C)`;
+  }
+
+  setAccountName(name) {
+    this.el.btnAccount.textContent = `👤 ${name}`;
+    this.el.accountActiveLabel.textContent = `Playing as: ${name}`;
+  }
+
+  openAccounts(activeName, accounts) {
+    this.closeDealership();
+    this.closeStorage();
+    this.setAccountName(activeName);
+    this.el.accountList.innerHTML = '';
+    for (const acc of accounts) {
+      const row = document.createElement('div');
+      const isCur = acc.toLowerCase() === activeName.toLowerCase();
+      row.className = `account-row${isCur ? ' active' : ''}`;
+
+      const lbl = document.createElement('span');
+      lbl.textContent = isCur ? `⭐ ${acc}` : `👤 ${acc}`;
+      lbl.style.fontWeight = '700';
+
+      const btn = document.createElement('button');
+      btn.className = `hud-btn ${isCur ? 'btn-slate' : 'btn-cyan'}`;
+      btn.textContent = isCur ? 'ACTIVE' : 'SWITCH';
+      btn.disabled = isCur;
+      if (!isCur) {
+        btn.onclick = () => this.cb.onSwitchAccount(acc);
+      }
+      row.append(lbl, btn);
+      this.el.accountList.appendChild(row);
+    }
+    this.el.accountModal.classList.remove('hidden');
+  }
+
+  closeAccounts() {
+    this.el.accountModal.classList.add('hidden');
   }
 
   setTaxiStatus(text, borderColor = '#ff9800') {

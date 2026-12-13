@@ -357,3 +357,48 @@ html, body {
 .car-price.owned-text {
   color: #00e676;
 }
+
+.account-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.account-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: rgba(20, 28, 36, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+}
+
+.account-row.active {
+  border-color: #ffd700;
+  background: rgba(38, 36, 20, 0.92);
+}
+
+.account-create-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.account-create-row input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(10, 15, 22, 0.95);
+  color: #fff;
+  font-size: 14px;
+  outline: none;
+}
+
+.account-create-row input:focus {
+  border-color: #00e5ff;
+}
