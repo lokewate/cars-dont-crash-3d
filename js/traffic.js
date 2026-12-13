@@ -78,12 +78,14 @@ export class TrafficManager {
       let otherSpeed = v.speed;
 
       // 1. Yield to pedestrians at crosswalks (unless racing)
+      let mustStop = false;
       if (!v.isInRace) {
         for (const ped of pedestrians) {
           if (ped.isHit) continue;
           const distToCw = v.z - ped.crosswalkZ; // positive = car south of crosswalk
-          if (distToCw > 4.0 && distToCw < 42.0 && Math.abs(ped.walkProgress) < 10.5) {
+          if (distToCw > 4.5 && distToCw < 42.0 && Math.abs(ped.walkProgress) < 10.5) {
             desiredSpeed = 0;
+            mustStop = true;
             break;
           }
         }
@@ -92,9 +94,10 @@ export class TrafficManager {
       // 1b. Obey red/yellow traffic lights (unless racing)
       if (!v.isInRace && trafficLights && trafficLights.shouldTrafficStop(v.z, isRaceActive)) {
         desiredSpeed = 0;
+        mustStop = true;
       }
 
-      // 2. Check traffic ahead in same lane
+      // 2. Check traffic & player car ahead in same lane (so AI never rear-ends player!)
       for (const other of this.vehicles) {
         if (other === v) continue;
         const gap = v.z - other.z;
@@ -106,10 +109,21 @@ export class TrafficManager {
         }
       }
 
-      if (closestGap < 32) {
-        desiredSpeed = closestGap < 12 ? Math.min(desiredSpeed, Math.max(0, otherSpeed * 0.4)) : Math.min(desiredSpeed, otherSpeed * 0.9);
-        if (v.laneChangeCooldown <= 0) {
-          this._tryLaneChange(v);
+      // Check player ahead in same lane
+      const playerLane = Track.getDistanceToCenter(player.x, player.z) / Track.LANE_OFFSET;
+      const playerGap = v.z - player.z;
+      if (!v.isInRace && playerGap > 0 && playerGap < 34 && Math.abs(playerLane - v.currentLaneSide) < 0.8) {
+        if (playerGap < closestGap) {
+          closestGap = playerGap;
+          otherSpeed = Math.max(0, player.speed);
+        }
+      }
+
+      if (closestGap < 34) {
+        desiredSpeed = closestGap < 13 ? Math.min(desiredSpeed, Math.max(0, otherSpeed * 0.35)) : Math.min(desiredSpeed, otherSpeed * 0.9);
+        if (closestGap < 9.5) desiredSpeed = 0;
+        if (!mustStop && v.laneChangeCooldown <= 0) {
+          this._tryLaneChange(v, player);
         }
       }
 
@@ -157,8 +171,14 @@ export class TrafficManager {
     }
   }
 
-  _tryLaneChange(v) {
+  _tryLaneChange(v, player = null) {
     const targetLane = -v.laneSide;
+    if (player) {
+      const pLane = Track.getDistanceToCenter(player.x, player.z) / Track.LANE_OFFSET;
+      if (Math.abs(pLane - targetLane) < 0.85 && Math.abs(player.z - v.z) < 20) {
+        return;
+      }
+    }
     const clear = this.vehicles.every((other) => {
       if (other === v) return true;
       return Math.abs(other.currentLaneSide - targetLane) > 0.7 || Math.abs(other.z - v.z) > 22;
