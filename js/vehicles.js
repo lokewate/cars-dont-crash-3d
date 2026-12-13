@@ -491,14 +491,13 @@ export function buildVehicleMesh(spec) {
     glassMesh.position.y = -0.03;
     bodyGroup.add(glassMesh);
 
-    // 3. Flared Wheel Arch Fenders (over all 4 wheels)
-    const archGeo = new THREE.CylinderGeometry(wheelR + 0.12, wheelR + 0.12, 0.22, 14, 1, false, 0, Math.PI);
+    // 3. Flush Wheel Arch Lips (over all 4 wheels, aligned along Z)
+    const archGeo = new THREE.CylinderGeometry(wheelR + 0.07, wheelR + 0.07, 0.14, 14, 1, false, -Math.PI / 2, Math.PI);
     archGeo.rotateZ(Math.PI / 2);
-    for (const ax of [-width * 0.47, width * 0.47]) {
+    for (const ax of [-width * 0.45, width * 0.45]) {
       for (const az of [-length * 0.31, length * 0.31]) {
         const arch = new THREE.Mesh(archGeo, paintMat);
-        arch.position.set(ax, wheelR + 0.04, az);
-        arch.rotation.y = Math.PI / 2;
+        arch.position.set(ax, wheelR + 0.02, az);
         bodyGroup.add(arch);
       }
     }
@@ -518,9 +517,9 @@ export function buildVehicleMesh(spec) {
     diffuser.position.set(0, 0.26, length * 0.485);
     bodyGroup.add(diffuser);
 
-    // 5. Side Mirrors (aerodynamic stalks)
-    for (const sx of [-width * 0.49, width * 0.49]) {
-      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.17), spec.id === 'audi_r8' ? trimMat : paintMat);
+    // 5. Sleek Side Mirrors (tucked closely at A-pillars)
+    for (const sx of [-width * 0.44, width * 0.44]) {
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.13), spec.id === 'audi_r8' ? trimMat : paintMat);
       mirror.position.set(sx, isSuv ? 1.18 : 0.92, -length * 0.18);
       bodyGroup.add(mirror);
     }
