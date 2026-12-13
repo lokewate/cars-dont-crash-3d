@@ -533,7 +533,7 @@ function animate(now) {
   const closestLight = trafficLights.update(dt, player, hud, sound, race.isRaceActive());
   hud.setTrafficLightSignal(race.isRaceActive() ? null : closestLight);
   traffic.update(dt, player, peds.pedestrians, race.isRaceActive(), trafficLights);
-  peds.update(dt, player.z, race.isRaceActive());
+  peds.update(dt, player.z, race.isRaceActive(), trafficLights);
   race.update(dt, player, hud, saveGame);
   taxi.update(dt, player, hud, saveGame, race.isRaceActive());
 

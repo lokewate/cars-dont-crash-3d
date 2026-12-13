@@ -71,7 +71,7 @@ export class PedestrianManager {
     this.sirenTimer = 0;
   }
 
-  update(dt, playerZ, isRaceActive) {
+  update(dt, playerZ, isRaceActive, trafficLights = null) {
     if (isRaceActive) {
       this.clearAll();
       return;
@@ -88,6 +88,7 @@ export class PedestrianManager {
         const dir = k % 2 === 0 ? 1 : -1;
         this.scene.add(meshData.group);
         this.pedestrians.push({
+          crosswalkIdx: k,
           crosswalkZ: cwZ,
           direction: dir,
           walkProgress: dir > 0 ? -9.5 : 9.5,
@@ -99,11 +100,18 @@ export class PedestrianManager {
       }
     }
 
-    // Update walking pedestrians
+    // Update walking pedestrians (wait on curb when light is green/yellow)
     for (let i = this.pedestrians.length - 1; i >= 0; i--) {
       const p = this.pedestrians[i];
-      p.walkProgress += p.direction * p.walkSpeed * dt;
-      p.animTime += dt * 7.5;
+      const phase = trafficLights ? trafficLights.getPhaseAt(p.crosswalkIdx, isRaceActive) : 'red';
+      const onRoad = Math.abs(p.walkProgress) < 7.8;
+      const canWalk = phase === 'red' || onRoad;
+
+      if (canWalk) {
+        const spd = onRoad && phase !== 'red' ? p.walkSpeed * 1.65 : p.walkSpeed;
+        p.walkProgress += p.direction * spd * dt;
+        p.animTime += dt * 7.5;
+      }
 
       const cx = Track.getRoadCenterX(p.crosswalkZ);
       const n = Track.getRoadNormal(p.crosswalkZ);
@@ -111,7 +119,7 @@ export class PedestrianManager {
       const walkYaw = Math.atan2(-n.x * p.direction, -n.z * p.direction);
       p.meshData.group.rotation.y = walkYaw;
 
-      const swing = Math.sin(p.animTime) * 0.55;
+      const swing = canWalk ? Math.sin(p.animTime) * 0.55 : 0;
       p.meshData.leftLeg.rotation.x = swing;
       p.meshData.rightLeg.rotation.x = -swing;
       p.meshData.leftArm.rotation.x = -swing * 0.7;
